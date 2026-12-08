@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Share from your phone — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:820px">
+  <h1>Share from your phone</h1>
+
+  <h2>Android (Chrome, Edge, Samsung Internet)</h2>
+  <ol>
+    <li>Open TokVault, choose “Add to Home screen” or “Install app” from the browser menu.</li>
+    <li>In the TikTok app, tap <strong>Share → More → TokVault</strong>. The link is submitted automatically and the progress is shown in the app.</li>
+  </ol>
+  <p class="small muted">This uses the Web Share Target API. It works only over HTTPS (or on <code>localhost</code> during development).</p>
+
+  <h2>iOS and iPadOS</h2>
+  <p>Safari does not support the Web Share Target API, so TokVault cannot appear in the iOS share sheet. Two alternatives:</p>
+
+  <h3>Option A — Shortcut (recommended)</h3>
+  <ol>
+    <li>Open the Shortcuts app and create a new shortcut.</li>
+    <li>Add <strong>Get URLs from Input</strong> (the shortcut receives a URL from the share sheet).</li>
+    <li>Add <strong>Get Contents of URL</strong> with:
+      <ul>
+        <li>URL: <code>{{ base_url }}/api/archive</code></li>
+        <li>Method: <code>POST</code></li>
+        <li>Headers: <code>Content-Type: application/json</code></li>
+        <li>Body: JSON with <code>url</code> set to the URL from step 2</li>
+      </ul>
+    </li>
+    <li>Enable <strong>Show in Share Sheet</strong> and accept “URLs”.</li>
+  </ol>
+  <p class="small">If the deployment requires a proof of work for anonymous submissions, use an API key instead: add the header <code>Authorization: Bearer tvk_…</code> (create a key in your dashboard). Authenticated requests skip the proof of work.</p>
+
+  <h3>Option B — Copy and paste</h3>
+  <p>In TikTok tap <strong>Share → Copy link</strong>, open TokVault, and paste the link on the home page.</p>
+
+  <h2>Install as an app</h2>
+  <p>TokVault is a Progressive Web App. On Android choose “Install app”; on iOS use Safari’s <strong>Share → Add to Home Screen</strong>. The installed app opens even when you are offline.</p>
+</div>
+{% endblock %}

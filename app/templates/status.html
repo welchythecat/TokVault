@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Archiving {{ job.post_id }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:640px;margin:0 auto" data-job-id="{{ job.id }}">
+  <h1>Archiving post {{ job.post_id }}</h1>
+  <p class="muted small">Job <code>{{ job.id }}</code> · queued {{ job.created_at|dt }}</p>
+  <div class="progress" role="progressbar" aria-label="Archive progress"><div data-progress-bar style="width:{{ job.progress }}%"></div></div>
+  <p class="small muted">Stage: <strong data-progress-label>{{ job.status.value }}</strong></p>
+  <ul class="stages">
+    {% for stage in ['queued','metadata','media','audio','creator','comments','transcript','timestamp','complete'] %}
+      <li data-stage="{{ stage }}"><span class="dot"></span>{{ stage.replace('_',' ')|capitalize }}</li>
+    {% endfor %}
+  </ul>
+  <div data-job-result style="margin-top:14px"></div>
+  <p class="small muted" style="margin-top:14px">You can close this page; the archive continues in the background.</p>
+</div>
+{% endblock %}

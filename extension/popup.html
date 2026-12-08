@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TokVault</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <strong>TokVault</strong>
+    <a href="#" id="options-link" title="Settings">Settings</a>
+  </header>
+
+  <form id="form">
+    <label for="url">TikTok post URL</label>
+    <input id="url" name="url" type="url" required placeholder="https://www.tiktok.com/@user/video/…">
+    <label class="row"><input id="recapture" type="checkbox"> Capture again (new snapshot)</label>
+    <button id="submit" type="submit">Archive</button>
+  </form>
+
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <section id="result" hidden>
+    <div class="progress"><div id="bar"></div></div>
+    <p id="stage"></p>
+    <a id="open" href="#" target="_blank" rel="noopener">Open archive page</a>
+  </section>
+
+  <footer>
+    <span id="instance"></span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

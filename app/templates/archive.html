@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% from "partials.html" import status_badge %}
+{% block title %}{{ post.creator.current_username if post.creator else "Post" }} — {{ post.post_id }} — {{ app_name }}{% endblock %}
+{% block description %}{{ snapshot.description[:160] }}{% endblock %}
+
+{% block content %}
+<div class="grid archive">
+  {# ------------------------------------------------------------------ player column #}
+  <div class="player-col">
+    {% if post.post_type.value == "photo" and images %}
+      <div class="carousel" data-carousel>
+        <div class="slides">
+          {% for image in images %}
+            <div class="slide"><img src="{{ media_url(image) }}" alt="Slide {{ loop.index }} of {{ images|length }}" loading="{{ 'eager' if loop.first else 'lazy' }}"></div>
+          {% endfor %}
+        </div>
+        <div class="carousel-controls">
+          <button type="button" data-carousel-nav="prev" aria-label="Previous image">‹</button>
+          <span class="carousel-counter" data-carousel-counter>1 / {{ images|length }}</span>
+          <button type="button" data-carousel-nav="next" aria-label="Next image">›</button>
+        </div>
+      </div>
+      {% if media.get('audio') %}
+        <div class="card" style="margin-top:12px">
+          <h3>Attached audio</h3>
+          <audio controls preload="metadata" data-carousel-audio src="{{ media_url(media['audio'][0]) }}"></audio>
+        </div>
+      {% endif %}
+    {% elif media.get('web_mp4') or media.get('original') %}
+      {% set video = (media.get('web_mp4') or media.get('original'))[0] %}
+      <div class="player">
+        <video controls playsinline preload="metadata" data-player
+               {% if post.thumbnail_media %}poster="{{ media_url(post.thumbnail_media) }}"{% endif %}
+               src="{{ media_url(video) }}"></video>
+      </div>
+    {% else %}
+      <div class="notice bad">The media for this snapshot could not be downloaded. See “Capture status” below.</div>
+    {% endif %}
+
+    {# ---- stats ---- #}
+    <div class="card" style="margin-top:16px">
+      <h2>Stats <span class="muted small">at time of archive · {{ snapshot.captured_at|dt }}</span></h2>
+      <div class="stat-grid">
+        <div class="stat"><div class="value">{{ snapshot.view_count|number }}</div><div class="label">Views</div></div>
+        <div class="stat"><div class="value">{{ snapshot.like_count|number }}</div><div class="label">Likes</div></div>
+        <div class="stat"><div class="value">{{ snapshot.comment_count|number }}</div><div class="label">Comments</div></div>
+        <div class="stat"><div class="value">{{ snapshot.share_count|number }}</div><div class="label">Shares</div></div>
+        <div class="stat"><div class="value">{{ snapshot.save_count|number }}</div><div class="label">Saves</div></div>
+      </div>
+      <p class="small muted" style="margin:12px 0 0">Preserved by <strong>{{ post.archive_request_count|number }}</strong> request{{ '' if post.archive_request_count == 1 else 's' }}.</p>
+    </div>
+
+    {# ---- downloads ---- #}
+    <div class="card">
+      <h2>Download</h2>
+      <div class="btn-row">
+        {% for role, label in [('original','Original media'),('web_mp4','Web MP4'),('audio','Audio only'),('slideshow_video','Rendered slideshow')] %}
+          {% if media.get(role) %}
+            {% for file in media[role] %}
+              <a class="btn" href="{{ media_url(file, download=true) }}">{{ label }}{% if media[role]|length > 1 %} {{ loop.index }}{% endif %}</a>
+            {% endfor %}
+          {% endif %}
+        {% endfor %}
+        {% if transcript %}
+          <a class="btn" href="/v/{{ post.post_id }}/{{ stamp }}/transcript.txt">Transcript (.txt)</a>
+          <a class="btn" href="/v/{{ post.post_id }}/{{ stamp }}/transcript.srt">.srt</a>
+          <a class="btn" href="/v/{{ post.post_id }}/{{ stamp }}/transcript.vtt">.vtt</a>
+        {% endif %}
+        <a class="btn" href="/v/{{ post.post_id }}/{{ stamp }}/metadata.json">All metadata (.json)</a>
+        {% if manifest %}
+          <a class="btn" href="/api/snapshot/{{ snapshot.id }}/manifest.json">Manifest</a>
+          {% if manifest.ots_proof_b64 %}<a class="btn" href="/api/snapshot/{{ snapshot.id }}/manifest.ots">Timestamp proof (.ots)</a>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ------------------------------------------------------------------ details column #}
+  <div>
+    <div class="card">
+      <div class="creator-card">
+        {% if post.creator and post.creator.avatar_media %}
+          <img class="avatar" src="{{ media_url(post.creator.avatar_media) }}" alt="Avatar of {{ post.creator.current_username }}">
+        {% else %}
+          <div class="avatar" aria-hidden="true"></div>
+        {% endif %}
+        <div>
+          <div>
+            <a href="/u/{{ post.creator.current_username if post.creator else '' }}"><strong>{{ post.creator.current_display_name if post.creator else 'Unknown creator' }}</strong></a>
+            {% if post.creator and post.creator.is_verified %}<span class="badge verified" title="Verified on TikTok">✓ verified</span>{% endif %}
+          </div>
+          <div class="muted small">@{{ post.creator.current_username if post.creator else 'unknown' }}</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="wrap">
+        <span class="badge neutral">{% if post.post_type.value == 'photo' %}Photo post · {{ snapshot.image_count }} images{% else %}Video{% endif %}</span>
+        {{ status_badge(post) }}
+        {% if post.edited_since_first_archive %}<span class="badge warn">Edited since first archive</span>{% endif %}
+        {% if post.media_changed_since_first_archive %}<span class="badge warn">Media changed since first archive</span>{% endif %}
+        {% for label in snapshot.content_labels or [] %}<span class="badge neutral">{{ label }}</span>{% endfor %}
+      </div>
+
+      <p class="caption" style="margin:12px 0 0">{{ caption_html|safe }}</p>
+
+      {% if snapshot.has_text_diff and diff_html %}
+        <div style="margin-top:12px">
+          <h3>Changes since the previous snapshot</h3>
+          <div class="diff caption">{{ diff_html|safe }}</div>
+          {% set fields = snapshot.text_diff.fields %}
+          {% if fields.hashtags.changed %}<p class="small">Hashtags added: {{ fields.hashtags.added|join(', ') or 'none' }} · removed: {{ fields.hashtags.removed|join(', ') or 'none' }}</p>{% endif %}
+          {% if fields.mentions.changed %}<p class="small">Mentions added: {{ fields.mentions.added|join(', ') or 'none' }} · removed: {{ fields.mentions.removed|join(', ') or 'none' }}</p>{% endif %}
+        </div>
+      {% endif %}
+      {% if snapshot.has_media_diff %}
+        <div class="notice warn" style="margin-top:12px">The media file hash differs from the previous snapshot ({{ snapshot.media_sha256[:12] }}…), so the video or images were replaced or re-cut.</div>
+      {% endif %}
+
+      <dl class="kv" style="margin-top:14px">
+        <dt>Post ID</dt><dd class="mono">{{ post.post_id }}</dd>
+        <dt>Posted</dt><dd>{{ post.posted_at|dt }}</dd>
+        <dt>Archived</dt><dd>{{ snapshot.captured_at|dt }}{% if snapshot.source != 'manual' %} · via {{ snapshot.source }}{% endif %}</dd>
+        <dt>Region / language</dt><dd>{{ snapshot.region or '—' }} / {{ snapshot.language or '—' }}</dd>
+        <dt>Original</dt><dd><a href="{{ post.original_url }}" rel="noopener noreferrer nofollow" target="_blank">View original on TikTok ↗</a></dd>
+      </dl>
+      <p class="small muted">Original status last checked {{ post.original_status_checked_at|dt }}.</p>
+
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn" type="button" data-recapture>Capture again</button>
+        <a class="btn" href="/report?post={{ post.post_id }}&amp;snapshot={{ snapshot.id }}">Report this archive</a>
+        {% if user and user_collections %}
+          <form method="post" action="/dashboard/collections/{{ user_collections[0].id }}/items" class="inline-form">
+            <input type="hidden" name="post_id" value="{{ post.post_id }}">
+            <label class="sr-only" for="collection-select">Collection</label>
+            <select id="collection-select" name="collection_id" onchange="this.form.action='/dashboard/collections/'+this.value+'/items'">
+              {% for collection in user_collections %}<option value="{{ collection.id }}">{{ collection.title }}</option>{% endfor %}
+            </select>
+            <button class="btn" type="submit">Add to collection</button>
+          </form>
+        {% elif user %}
+          <a class="btn" href="/dashboard">Create a collection</a>
+        {% endif %}
+      </div>
+    </div>
+
+    {# ---- sound ---- #}
+    {% if post.sound %}
+    <div class="card">
+      <h2>Sound</h2>
+      <p style="margin:0 0 8px">
+        <a href="/s/{{ post.sound.tiktok_sound_id }}"><strong>{{ post.sound.title or 'Untitled sound' }}</strong></a>
+        <span class="muted">by {{ post.sound.author_name or 'unknown' }}</span>
+        {% if post.sound.is_original %}<span class="badge neutral">original sound</span>{% endif %}
+      </p>
+      {% if media.get('audio') %}<audio controls preload="none" src="{{ media_url(media['audio'][0]) }}"></audio>{% endif %}
+      <dl class="kv" style="margin-top:10px">
+        <dt>Sound ID</dt><dd class="mono">{{ post.sound.tiktok_sound_id }}</dd>
+        {% if post.sound.original_creator_username %}<dt>Original creator</dt><dd>@{{ post.sound.original_creator_username }} <span class="muted mono">({{ post.sound.original_creator_user_id }})</span></dd>{% endif %}
+        <dt>On TikTok</dt><dd><a href="{{ post.sound.original_url }}" rel="noopener noreferrer nofollow" target="_blank">Sound page ↗</a></dd>
+      </dl>
+    </div>
+    {% endif %}
+
+    {# ---- transcript ---- #}
+    <div class="card">
+      <h2>Transcript
+        {% if transcript %}
+          {% if transcript.is_machine_generated %}<span class="badge warn">Machine-generated{% if transcript.model %} · {{ transcript.model }}{% endif %}</span>
+          {% else %}<span class="badge ok">Creator/TikTok captions</span>{% endif %}
+        {% endif %}
+      </h2>
+      {% if transcript and transcript.segments %}
+        <div class="transcript">
+          {% for segment in transcript.segments %}
+            <button type="button" class="segment" data-seek="{{ segment.start }}">
+              <span class="ts">{{ '%d:%02d'|format(segment.start // 60, segment.start % 60) }}</span>
+              <span>{{ segment.text }}</span>
+            </button>
+          {% endfor %}
+        </div>
+        <p class="small muted">Click a line to seek the player. Language: {{ transcript.language or 'unknown' }}.</p>
+      {% else %}
+        <p class="muted small">No transcript is available for this snapshot.</p>
+      {% endif %}
+    </div>
+
+    {# ---- comments ---- #}
+    <div class="card">
+      <h2>Comments <span class="muted small">as they appeared at this snapshot</span></h2>
+      {% set comments_stage = (snapshot.stages or {}).get('comments') %}
+      {% if comments_stage and comments_stage.status == 'unavailable' %}
+        <div class="notice warn">
+          <strong>Comments could not be captured.</strong> {{ comments_stage.note }}
+          {% if snapshot.comment_count %}<br>{{ snapshot.comment_count|number }} comments existed at capture time.{% endif %}
+        </div>
+      {% elif comments %}
+        <p class="small muted">{{ comments|length }} top-level comment{{ '' if comments|length == 1 else 's' }} saved{% if snapshot.comment_count %} of {{ snapshot.comment_count|number }} total at capture time{% endif %}.</p>
+        {% for comment in comments %}
+          <div class="comment">
+            {% if comment.avatar_media %}<img class="avatar small" src="{{ media_url(comment.avatar_media) }}" alt="">{% else %}<div class="avatar small"></div>{% endif %}
+            <div class="body">
+              <div class="who"><strong>{{ comment.display_name or comment.username or 'unknown' }}</strong> @{{ comment.username or 'unknown' }} {% if comment.is_creator %}<span class="badge neutral">creator</span>{% endif %}</div>
+              <div class="text">{{ comment.text }}</div>
+              <div class="actions">{{ comment.like_count|number }} likes · {{ comment.commented_at|dt }} · <a href="/takedown?comment={{ comment.id }}">request removal</a></div>
+              {% if replies.get(comment.tiktok_comment_id) %}
+                <div class="replies">
+                  {% for reply in replies[comment.tiktok_comment_id] %}
+                    <div class="comment">
+                      <div class="body">
+                        <div class="who"><strong>{{ reply.display_name or reply.username or 'unknown' }}</strong> {% if reply.is_creator %}<span class="badge neutral">creator</span>{% endif %}</div>
+                        <div class="text">{{ reply.text }}</div>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted small">No comments were captured for this snapshot.</p>
+      {% endif %}
+    </div>
+
+    {# ---- capture status ---- #}
+    <div class="card">
+      <h2>Capture status</h2>
+      {% if snapshot.missing_components %}
+        <div class="notice warn">Some components could not be captured: {{ snapshot.missing_components|join(', ') }}. Everything else was saved.</div>
+      {% else %}
+        <div class="notice ok">Every component was captured.</div>
+      {% endif %}
+      <table style="margin-top:10px">
+        <thead><tr><th>Stage</th><th>Status</th><th>Note</th></tr></thead>
+        <tbody>
+          {% for stage, record in (snapshot.stages or {}).items() %}
+            <tr><td>{{ stage }}</td><td>{{ record.status }}</td><td class="small">{{ record.note }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if snapshot.retry_log %}
+        <p class="small muted">{{ snapshot.retry_log|length }} repair attempt{{ '' if snapshot.retry_log|length == 1 else 's' }} recorded.</p>
+      {% endif %}
+      {% if snapshot.archive_job_id and snapshot.missing_components %}
+        <button class="btn small" type="button" data-retry="{{ snapshot.archive_job_id }}">Retry missing components</button>
+      {% endif %}
+    </div>
+
+    {# ---- verification ---- #}
+    <div class="card">
+      <h2>Verify this snapshot</h2>
+      {% if manifest %}
+        <dl class="kv">
+          <dt>Manifest SHA-256</dt><dd class="mono wrap">{{ manifest.manifest_sha256 }}</dd>
+          <dt>Signed by</dt><dd class="mono">{{ manifest.signing_key_id }} (Ed25519)</dd>
+          <dt>OpenTimestamps</dt>
+          <dd>
+            {% if manifest.ots_status == 'bitcoin' %}
+              <span class="badge ok">Anchored in Bitcoin block {{ manifest.bitcoin_block_height }}</span>
+            {% elif manifest.ots_status == 'calendar' %}
+              <span class="badge warn">Submitted to calendars — awaiting Bitcoin confirmation</span>
+            {% else %}
+              <span class="badge unknown">No timestamp proof</span>
+            {% endif %}
+          </dd>
+        </dl>
+        <details style="margin-top:10px">
+          <summary>How to verify this independently</summary>
+          <ol class="small">
+            <li>Download the <a href="/api/snapshot/{{ snapshot.id }}/manifest.json">manifest.json</a>, the <a href="/api/snapshot/{{ snapshot.id }}/manifest.ots">manifest.json.ots</a> proof, and each media file.</li>
+            <li>Confirm the manifest hash: <code>sha256sum manifest.json</code> must equal the manifest SHA-256 shown above.</li>
+            <li>Confirm every file: <code>sha256sum &lt;file&gt;</code> must equal the hash listed for that file inside the manifest.</li>
+            <li>Confirm the signature against the <a href="/api/signing-key">published public key</a> (Ed25519 over the exact manifest bytes).</li>
+            <li>Confirm the time with OpenTimestamps: <code>ots verify manifest.json.ots</code>. This checks the Bitcoin blockchain and needs no trust in TokVault.</li>
+          </ol>
+        </details>
+        <p class="small"><a href="/api/snapshot/{{ snapshot.id }}/verify">Run the server-side check</a> · <a href="/verify">Full verification guide</a></p>
+      {% else %}
+        <p class="muted small">This snapshot has no manifest.</p>
+      {% endif %}
+      {% if mirrors %}
+        <h3>Internet Archive mirrors</h3>
+        <ul class="small">
+          {% for mirror in mirrors %}
+            <li>
+              {% if mirror.item_url %}<a href="{{ mirror.item_url }}" rel="noopener noreferrer" target="_blank">{{ mirror.item_url }}</a>{% else %}archive.org upload {{ mirror.status }}{% endif %}
+              {% if mirror.wayback_url %} · <a href="{{ mirror.wayback_url }}" rel="noopener noreferrer" target="_blank">Wayback capture</a>{% endif %}
+              {% if mirror.takedown_flagged %}<span class="badge warn">takedown follow-up required</span>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+
+    {# ---- citations ---- #}
+    <div class="card">
+      <h2>Cite this snapshot</h2>
+      <div class="citation">
+        {% for key, label in [('apa','APA'),('mla','MLA'),('chicago','Chicago')] %}
+          <div class="cite">
+            <header><span>{{ label }}</span><button class="btn small" type="button" data-copy="cite-{{ key }}">Copy</button></header>
+            <div id="cite-{{ key }}">{{ citation[key]|safe }}</div>
+          </div>
+        {% endfor %}
+        <div class="cite">
+          <header><span>BibTeX</span><button class="btn small" type="button" data-copy="cite-bibtex">Copy</button></header>
+          <pre id="cite-bibtex" style="margin:0;white-space:pre-wrap">{{ citation_plain.bibtex }}</pre>
+        </div>
+      </div>
+      <p class="small"><a href="/v/{{ post.post_id }}/{{ stamp }}/citation.bib">Download .bib</a></p>
+    </div>
+  </div>
+</div>
+
+{# ---------------------------------------------------------------------- timeline #}
+<section class="section">
+  <h2>Snapshot timeline <span class="muted small">{{ snapshots|length }} capture{{ '' if snapshots|length == 1 else 's' }}</span></h2>
+  <div class="card">
+    <ul class="timeline">
+      {% for item in snapshots %}
+        <li class="{{ 'current' if item.id == snapshot.id else '' }}">
+          <div class="when"><a href="/v/{{ post.post_id }}/{{ item.captured_at.strftime('%Y%m%dT%H%M%SZ') }}">{{ item.captured_at|dt }}</a></div>
+          <div class="small muted">
+            {{ item.width }}×{{ item.height }}{% if item.duration_seconds %} · {{ '%.1f'|format(item.duration_seconds) }}s{% endif %}
+            · media <code>{{ (item.media_sha256 or '—')[:12] }}</code>
+            · {{ item.view_count|number }} views, {{ item.like_count|number }} likes
+          </div>
+          <div class="flags">
+            {% if item.id == snapshot.id %}<span class="badge neutral">viewing</span>{% endif %}
+            {% if item.has_text_diff %}<span class="badge warn">text edited</span>{% endif %}
+            {% if item.has_media_diff %}<span class="badge warn">media changed</span>{% endif %}
+            {% if item.missing_components %}<span class="badge unknown">missing: {{ item.missing_components|join(', ') }}</span>{% endif %}
+            {% if item.ots_status == 'bitcoin' %}<span class="badge ok">Bitcoin-anchored</span>{% elif item.ots_status == 'calendar' %}<span class="badge neutral">OTS pending</span>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // "Capture again" creates a new timestamped snapshot; it never overwrites this one.
+  document.querySelectorAll("[data-recapture]").forEach(function (button) {
+    button.addEventListener("click", async function () {
+      button.disabled = true;
+      const original = button.textContent;
+      button.textContent = "Queueing…";
+      try {
+        const challenge = await (await fetch("/api/archive/challenge")).json();
+        const encoder = new TextEncoder();
+        let nonce = 0;
+        // The server verifies SHA-256(id + ":" + nonce); only the id is hashed.
+        const challengeId = challenge.challenge.split(":")[0];
+        const difficulty = challenge.difficulty, full = Math.floor(difficulty / 8), remaining = difficulty % 8;
+        const mask = remaining ? 0xff << (8 - remaining) : 0;
+        for (;;) {
+          const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(challengeId + ":" + nonce)));
+          let ok = true;
+          for (let b = 0; b < full; b++) { if (digest[b] !== 0) { ok = false; break; } }
+          if (ok && remaining && (digest[full] & mask) !== 0) ok = false;
+          if (ok) break;
+          nonce++;
+        }
+        const response = await fetch("/api/archive", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: {{ post.original_url|tojson }}, recapture: true, pow_challenge: challenge.challenge, pow_nonce: String(nonce) }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not queue a new capture.");
+        window.location.href = data.status_url || data.archive_url;
+      } catch (error) {
+        alert(String(error.message || error));
+        button.disabled = false;
+        button.textContent = original;
+      }
+    });
+  });
+
+  // Per-component retry of this snapshot.
+  document.querySelectorAll("[data-retry]").forEach(function (button) {
+    button.addEventListener("click", async function () {
+      button.disabled = true;
+      try {
+        const response = await fetch("/api/job/" + button.dataset.retry + "/retry", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ components: ["media", "audio", "creator", "comments", "transcript"] }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || "Could not queue the retry.");
+        window.location.href = data.status_url;
+      } catch (error) {
+        alert(String(error.message || error));
+        button.disabled = false;
+      }
+    });
+  });
+</script>
+{% endblock %}

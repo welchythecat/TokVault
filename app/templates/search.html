@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Search — {{ app_name }}{% endblock %}
+
+{% block content %}
+<h1>Search the archive</h1>
+<form method="get" action="/search" class="card" style="margin-bottom:16px">
+  <div class="inline-form">
+    <div class="grow"><label for="q">Query</label><input id="q" name="q" type="search" value="{{ q }}" placeholder="username, caption, spoken words, comment, hashtag, sound…"></div>
+    <div>
+      <label for="type">Type</label>
+      <select id="type" name="type">
+        <option value="">Any</option>
+        <option value="video" {% if type == 'video' %}selected{% endif %}>Video</option>
+        <option value="photo" {% if type == 'photo' %}selected{% endif %}>Photo</option>
+      </select>
+    </div>
+    <div>
+      <label for="status">Original status</label>
+      <select id="status" name="status">
+        <option value="">Any</option>
+        {% for value, label in [('live','Still available'),('deleted','Deleted'),('private','Private/banned'),('unknown','Unknown')] %}
+          <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn primary" type="submit">Search</button>
+  </div>
+</form>
+
+{% if q or type or status %}
+  <p class="small muted">{{ total|number }} result{{ '' if total == 1 else 's' }} · engine: {{ engine }}</p>
+  {% if hits %}
+    <div class="grid cols-2">
+      {% for hit in hits %}
+        <article class="card">
+          <div class="small muted">@{{ hit.creator_username or 'unknown' }} · {{ hit.post_type }} · {{ hit.original_status }}</div>
+          <h3 style="margin:4px 0"><a href="{{ hit.url }}">{{ hit.post_id }}</a></h3>
+          <p class="caption small">{{ hit.caption or '(no caption)' }}</p>
+          {% if hit.transcript %}<p class="small muted">Transcript: {{ hit.transcript[:160] }}{% if hit.transcript|length > 160 %}…{% endif %}</p>{% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="notice">Nothing matched.</div>
+  {% endif %}
+{% else %}
+  <p class="muted">Search covers usernames, display names, captions, transcripts, comments, hashtags and sound names.</p>
+{% endif %}
+{% endblock %}

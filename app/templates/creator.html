@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "partials.html" import post_card %}
+{% block title %}@{{ creator.current_username }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="creator-card">
+    {% if creator.avatar_media %}<img class="avatar" src="{{ media_url(creator.avatar_media) }}" alt="Avatar of {{ creator.current_username }}">{% else %}<div class="avatar"></div>{% endif %}
+    <div>
+      <h1 style="margin:0">{{ creator.current_display_name or creator.current_username }}
+        {% if creator.is_verified %}<span class="badge verified">✓ verified</span>{% endif %}
+        {% if creator.is_private %}<span class="badge warn">private account</span>{% endif %}
+      </h1>
+      <div class="muted">@{{ creator.current_username }} · user ID <span class="mono">{{ creator.tiktok_user_id }}</span></div>
+    </div>
+    <div style="margin-left:auto">
+      {% if user %}
+        {% if watching %}
+          <span class="badge ok">Watching</span>
+        {% else %}
+          <form method="post" action="/dashboard/watches">
+            <input type="hidden" name="username" value="{{ creator.current_username }}">
+            <button class="btn" type="submit">Watch this creator</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <a class="btn" href="/login">Sign in to watch</a>
+      {% endif %}
+    </div>
+  </div>
+  {% if latest %}
+    <p class="caption" style="margin:12px 0 0">{{ latest.bio or '' }}</p>
+    {% if latest.bio_link %}<p class="small"><a href="{{ latest.bio_link }}" rel="noopener noreferrer nofollow" target="_blank">{{ latest.bio_link }}</a></p>{% endif %}
+    <div class="stat-grid" style="margin-top:12px">
+      <div class="stat"><div class="value">{{ latest.follower_count|number }}</div><div class="label">Followers</div></div>
+      <div class="stat"><div class="value">{{ latest.following_count|number }}</div><div class="label">Following</div></div>
+      <div class="stat"><div class="value">{{ latest.heart_count|number }}</div><div class="label">Total likes</div></div>
+      <div class="stat"><div class="value">{{ latest.video_count|number }}</div><div class="label">Videos</div></div>
+    </div>
+    <p class="small muted">Profile as captured {{ latest.captured_at|dt }}. <a href="{{ 'https://www.tiktok.com/@' ~ creator.current_username }}" rel="noopener noreferrer nofollow" target="_blank">View on TikTok ↗</a></p>
+  {% endif %}
+</div>
+
+<section class="section">
+  <h2>Archived posts <span class="muted small">{{ posts|length }}</span></h2>
+  {% if posts %}
+    <div class="post-grid">{% for post in posts %}{{ post_card(post) }}{% endfor %}</div>
+  {% else %}
+    <p class="muted">No posts from this creator are archived yet.</p>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>Profile history <span class="muted small">{{ history|length }} snapshot{{ '' if history|length == 1 else 's' }}</span></h2>
+  {% if chart|length >= 2 %}
+    <div class="card">
+      <h3>Follower count over time</h3>
+      {% set values = chart|map(attribute='followers')|list %}
+      {% set lo = values|min %}{% set hi = values|max %}{% set span = (hi - lo) if hi > lo else 1 %}
+      <svg class="chart" viewBox="0 0 600 180" role="img" aria-label="Follower count over time">
+        <line class="axis" x1="50" y1="150" x2="590" y2="150"></line>
+        <line class="axis" x1="50" y1="20" x2="50" y2="150"></line>
+        <text x="46" y="24" text-anchor="end">{{ hi|number }}</text>
+        <text x="46" y="154" text-anchor="end">{{ lo|number }}</text>
+        <path d="{% for point in chart %}{{ ('M' if loop.first else 'L') ~ (50 + (loop.index0 / (chart|length - 1)) * 540) ~ ',' ~ (150 - ((point.followers - lo) / span) * 130) }}{% endfor %}"></path>
+        {% for point in chart %}
+          <circle cx="{{ 50 + (loop.index0 / (chart|length - 1)) * 540 }}" cy="{{ 150 - ((point.followers - lo) / span) * 130 }}" r="3"><title>{{ point.t[:10] }}: {{ point.followers|number }}</title></circle>
+        {% endfor %}
+      </svg>
+    </div>
+  {% endif %}
+  <div class="card" style="margin-top:16px">
+    <ul class="timeline">
+      {% for item in history|reverse %}
+        <li>
+          <div class="when">{{ item.captured_at|dt }}</div>
+          <div class="small">
+            @{{ item.username }} · {{ item.display_name or '—' }}
+            {% if item.is_verified %}<span class="badge verified">verified</span>{% endif %}
+            {% if item.is_private %}<span class="badge warn">private</span>{% endif %}
+          </div>
+          <div class="small muted">{{ item.follower_count|number }} followers · {{ item.following_count|number }} following · {{ item.heart_count|number }} likes</div>
+          {% if item.bio %}<div class="small caption">{{ item.bio }}</div>{% endif %}
+          {% if item.avatar_media %}<img class="avatar small" style="margin-top:6px" src="{{ media_url(item.avatar_media) }}" alt="Avatar at {{ item.captured_at|dt }}">{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}

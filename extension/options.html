@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TokVault settings</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>body { width: 420px; }</style>
+</head>
+<body>
+  <h1 style="font-size:16px;margin:0 0 12px">TokVault settings</h1>
+  <form id="form">
+    <label for="instanceUrl">TokVault instance URL</label>
+    <input id="instanceUrl" type="url" required placeholder="https://tokvault.example">
+    <div style="height:10px"></div>
+    <label for="apiKey">API key (optional)</label>
+    <input id="apiKey" type="text" placeholder="tvk_…">
+    <p style="font-size:12px;color:var(--muted)">
+      An API key skips the proof-of-work step and uses the key's rate limit. Create one in your
+      TokVault dashboard. Without a key the extension works anonymously.
+    </p>
+    <button type="submit">Save</button>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <script src="options.js"></script>
+</body>
+</html>

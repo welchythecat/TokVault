@@ -1,0 +1,10 @@
+{
+  "name": "tokvault-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser extension that sends the TikTok post you are viewing to your TokVault instance.",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node --check background.js && node --check popup.js && node --check options.js"
+  }
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}Long-term, verifiable preservation of public TikTok posts.{% endblock %}">
+  <meta name="theme-color" content="#0b0f14">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="stylesheet" href="/static/styles.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="container inner">
+      <a class="brand" href="/">{{ app_name }}</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="/archive">Archive</a>
+        <a href="/deleted">Deleted</a>
+        <a href="/search">Search</a>
+        <a href="/verify">Verify</a>
+        {% if user %}
+          <a href="/dashboard">Dashboard</a>
+          {% if user.is_admin %}<a href="/admin">Admin</a>{% endif %}
+          <form method="post" action="/logout" style="margin:0"><button class="btn small" type="submit">Sign out</button></form>
+        {% else %}
+          <a href="/login">Sign in</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container inner">
+      <span>{{ app_name }} preserves only publicly accessible posts. No accounts or credentials are used to capture content.</span>
+      <span>Not affiliated with, sponsored by, or endorsed by TikTok or ByteDance. “TikTok” is a trademark of its respective owner.</span>
+      <a href="/report">Report content</a>
+      <a href="/takedown">Takedown / removal</a>
+      <a href="/terms">Terms</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/share-help">Share from phone</a>
+      <a href="/api/docs">API</a>
+    </div>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Report archived content — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:780px">
+  <h1>Report archived content</h1>
+  <p class="muted">Use this form to flag an archived post that you believe is illegal or causes harm. Reports are reviewed by an administrator. If you are the rights holder, or you want a comment you wrote removed, use the <a href="/takedown">takedown form</a> instead.</p>
+
+  {% if submitted %}
+    <div class="notice ok">
+      <strong>Thank you. Your report has been recorded and queued for review.</strong>
+      <p class="small" style="margin:6px 0 0">Reports do not remove content automatically. If someone is in immediate danger, contact your local emergency services.</p>
+    </div>
+  {% endif %}
+
+  <div class="notice warn" style="margin:14px 0">
+    <strong>Child sexual abuse material:</strong> if this is what you are reporting, please also report it directly to the authorities, who can act fastest:
+    <ul class="small" style="margin:6px 0 0">
+      <li><a href="https://report.cybertip.org/" rel="noopener noreferrer nofollow" target="_blank">NCMEC CyberTipline (United States)</a></li>
+      <li><a href="https://www.inhope.org/what-we-do/how-to-report" rel="noopener noreferrer nofollow" target="_blank">INHOPE — find your national hotline</a></li>
+    </ul>
+    <p class="small" style="margin:6px 0 0">Please do not download, save or share the material. Do not send it by email.</p>
+  </div>
+
+  <form method="post" action="/report">
+    <div class="field">
+      <label for="post_id">Post ID or archive URL</label>
+      <input id="post_id" name="post_id" type="text" required value="{{ post_id }}" placeholder="e.g. 7106594312292453675">
+    </div>
+    <div class="field"><label for="snapshot_id">Snapshot ID (optional)</label><input id="snapshot_id" name="snapshot_id" type="text" value="{{ snapshot_id }}"></div>
+    <div class="field">
+      <label for="category">What is the problem?</label>
+      <select id="category" name="category" required>
+        <option value="illegal">Illegal content</option>
+        <option value="csam">Child sexual abuse material</option>
+        <option value="nonconsensual">Intimate imagery shared without consent</option>
+        <option value="harassment">Harassment, threats or doxxing</option>
+        <option value="self_harm">Suicide or self-injury content</option>
+        <option value="spam">Scam or spam</option>
+        <option value="other">Something else</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="details">Details (optional)</label>
+      <textarea id="details" name="details" maxlength="5000" placeholder="What is the content, and why should it be reviewed? Do not include copies of the material."></textarea>
+    </div>
+    <div class="field">
+      <label for="reporter_email">Your email (optional — leave blank to report anonymously)</label>
+      <input id="reporter_email" name="reporter_email" type="email" autocomplete="email">
+      <p class="small muted" style="margin:4px 0 0">Only used if an administrator needs to ask a question. It is never published.</p>
+    </div>
+    <input type="hidden" name="page_url" value="{{ request.headers.get('referer', '') }}">
+    {# Honeypot: hidden from people, tempting to bots. #}
+    <div style="position:absolute;left:-9999px" aria-hidden="true">
+      <label for="website">Leave this field empty</label>
+      <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+    </div>
+    <button class="btn primary" type="submit">Submit report</button>
+  </form>
+
+  <p class="small muted" style="margin-top:14px">See also: <a href="/takedown">takedown and removal requests</a> (copyright, privacy, comment removal).</p>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+# Keep line endings stable across Windows and Linux checkouts.
+# Without this, Git on Windows converts text to CRLF, and a shell script with CRLF
+# endings fails to run inside a Linux container ("bad interpreter: /bin/sh^M").
+
+* text=auto
+
+# Shell scripts must always have LF endings: they run inside Linux containers.
+*.sh text eol=lf
+
+# These are read by Python and Node on every platform; LF keeps diffs clean.
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+Dockerfile text eol=lf

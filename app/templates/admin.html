@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Admin — {{ app_name }}{% endblock %}
+
+{% block content %}
+<h1>Admin</h1>
+
+{% for alert in alerts %}
+  <div class="notice bad"><strong>Alert:</strong> {{ alert }}</div>
+{% endfor %}
+
+<div class="grid cols-3">
+  <div class="card"><h3>Queue depth</h3><div class="stat"><div class="value">{{ queue_depth|number }}</div><div class="label">active jobs</div></div></div>
+  <div class="card"><h3>Avg. processing time</h3><div class="stat"><div class="value">{{ '%.1f'|format(avg_processing_seconds) ~ 's' if avg_processing_seconds else '—' }}</div><div class="label">last 30 days</div></div></div>
+  <div class="card"><h3>Takedowns</h3><div class="stat"><div class="value">{{ takedown_pending }}</div><div class="label">pending</div></div>
+    <p class="small muted">Avg. resolution: {{ '%.1f'|format(avg_resolution_hours) ~ 'h' if avg_resolution_hours else '—' }}</p></div>
+  <div class="card"><h3>Reports</h3><div class="stat"><div class="value">{{ report_pending }}</div><div class="label">pending</div></div>
+    <p class="small muted">{{ urgent_reports|length }} flagged illegal or CSAM</p></div>
+</div>
+
+<section class="section">
+  <h2>Archive volume <span class="muted small">last 30 days</span></h2>
+  <div class="card table-scroll">
+    <table>
+      <thead><tr><th>Date</th><th>Source</th><th>Submissions</th></tr></thead>
+      <tbody>
+        {% for row in volume %}<tr><td>{{ row.date }}</td><td>{{ row.source }}</td><td>{{ row.count }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Failure rates by stage</h2>
+  <div class="card table-scroll">
+    <table>
+      <thead><tr><th>Stage</th><th>Attempts</th><th>Failed / unavailable</th><th>Rate</th></tr></thead>
+      <tbody>
+        {% for stage, total in stage_totals.items() %}
+          {% set failures = stage_failures.get(stage, 0) %}
+          <tr><td>{{ stage }}</td><td>{{ total }}</td><td>{{ failures }}</td><td>{{ '%.0f'|format(100 * failures / total) }}%</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Storage by tier</h2>
+  <div class="card table-scroll">
+    <table>
+      <thead><tr><th>Tier</th><th>Files</th><th>Size</th></tr></thead>
+      <tbody>
+        {% for row in storage %}<tr><td>{{ row.tier }}</td><td>{{ row.files|number }}</td><td>{{ '%.2f'|format(row.bytes / 1048576) }} MB</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="small muted">Growth projection: at the current 30-day rate the archive adds roughly {{ (volume|sum(attribute='count') / 30 * 30)|round|int }} captures per month.</p>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Reported content <span class="muted small">{{ report_pending }} pending</span></h2>
+  {% if urgent_reports %}
+    <div class="notice bad">
+      <strong>{{ urgent_reports|length }} pending report{{ '' if urgent_reports|length == 1 else 's' }} for illegal content or CSAM.</strong>
+      Review these first. If the content is child sexual abuse material, report it to
+      <a href="https://report.cybertip.org/" rel="noopener noreferrer nofollow" target="_blank">NCMEC's CyberTipline</a> or your national
+      <a href="https://www.inhope.org/what-we-do/how-to-report" rel="noopener noreferrer nofollow" target="_blank">INHOPE hotline</a> as well.
+    </div>
+  {% endif %}
+  <div class="card">
+    {% if reports %}
+      {% for item in reports %}
+        <details{% if item.status.value == 'pending' %} open{% endif %}>
+          <summary>
+            {{ item.created_at|dt }} · <strong>{{ item.category.value }}</strong> ·
+            <a href="/v/{{ item.post_id }}">{{ item.post_id }}</a> ·
+            <span class="badge {{ 'warn' if item.status.value == 'pending' else ('ok' if item.status.value == 'actioned' else 'neutral') }}">{{ item.status.value }}</span>
+          </summary>
+          <p class="small">
+            Reporter: {% if item.reporter_email %}{{ item.reporter_email }}{% else %}anonymous{% endif %}
+            {% if item.snapshot_id %} · snapshot <span class="mono">{{ item.snapshot_id[:8] }}</span>{% endif %}
+            {% if item.page_url %} · <a href="{{ item.page_url }}" rel="noopener noreferrer nofollow">page they were on</a>{% endif %}
+          </p>
+          {% if item.details %}<p class="caption small">{{ item.details }}</p>{% else %}<p class="small muted">No details given.</p>{% endif %}
+          {% if item.status.value == 'pending' %}
+            <form method="post" action="/admin/reports/{{ item.id }}/resolve" class="inline-form">
+              <div class="grow"><label for="note-{{ item.id }}">Review note</label><input id="note-{{ item.id }}" name="note" type="text"></div>
+              <button class="btn primary" type="submit" name="decision" value="hide">Hide post</button>
+              <button class="btn" type="submit" name="decision" value="dismiss">Dismiss</button>
+            </form>
+          {% else %}
+            <p class="small muted">Resolved {{ item.resolved_at|dt }}: {{ item.resolution_note or '—' }}</p>
+          {% endif %}
+        </details>
+      {% endfor %}
+    {% else %}
+      <p class="muted small">No reports.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <h2>Takedown queue</h2>
+  <div class="card">
+    {% if takedowns %}
+      {% for item in takedowns %}
+        <details>
+          <summary>{{ item.created_at|dt }} · {{ item.reason }} · {{ item.target_type.value }} · <span class="badge {{ 'ok' if item.status.value == 'approved' else ('bad' if item.status.value == 'rejected' else 'warn') }}">{{ item.status.value }}</span></summary>
+          <p class="small">From {{ item.requester_name }} &lt;{{ item.requester_email }}&gt;{% if item.is_rightsholder %} · rights holder{% endif %}</p>
+          <p class="small">Post: <a href="/v/{{ item.post_id }}">{{ item.post_id or '—' }}</a> · snapshot {{ item.snapshot_id or '—' }} · comment {{ item.comment_id or '—' }}</p>
+          <p class="caption small">{{ item.statement }}</p>
+          {% if item.evidence_url %}<p class="small"><a href="{{ item.evidence_url }}" rel="noopener noreferrer nofollow" target="_blank">Evidence</a></p>{% endif %}
+          {% if item.status.value == 'pending' %}
+            <form method="post" action="/admin/takedowns/{{ item.id }}/resolve" class="inline-form">
+              <div class="grow"><label for="note-{{ item.id }}">Resolution note</label><input id="note-{{ item.id }}" name="note" type="text"></div>
+              <button class="btn primary" type="submit" name="decision" value="approve">Approve and hide</button>
+              <button class="btn" type="submit" name="decision" value="reject">Reject</button>
+            </form>
+          {% else %}
+            <p class="small muted">Resolved {{ item.resolved_at|dt }}: {{ item.resolution_note or '—' }}</p>
+          {% endif %}
+        </details>
+      {% endfor %}
+    {% else %}
+      <p class="muted small">No takedown requests.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <h2>Failed jobs</h2>
+  <div class="card table-scroll">
+    {% if failed_jobs %}
+      <table>
+        <thead><tr><th>When</th><th>Post</th><th>Source</th><th>Error</th></tr></thead>
+        <tbody>
+          {% for job in failed_jobs %}
+            <tr><td class="small">{{ job.created_at|dt }}</td><td><a href="/v/{{ job.post_id }}">{{ job.post_id }}</a></td><td>{{ job.source }}</td><td class="small wrap">{{ job.error }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted small">No failed jobs.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <h2>Mirrors needing archive.org follow-up</h2>
+  <div class="card">
+    {% if flagged_mirrors %}
+      <ul class="small">
+        {% for mirror in flagged_mirrors %}
+          <li><a href="{{ mirror.item_url }}" rel="noopener noreferrer" target="_blank">{{ mirror.identifier or mirror.item_url }}</a> · flagged {{ mirror.takedown_flagged_at|dt }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted small">No mirrors are flagged.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <h2>Top requested, most watched, active trackers</h2>
+  <div class="grid cols-3">
+    <div class="card">
+      <h3>Top requested posts</h3>
+      <ol class="small">
+        {% for post in top_requested %}<li><a href="/v/{{ post.post_id }}">{{ post.post_id }}</a> — {{ post.archive_request_count|number }}</li>{% endfor %}
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Most watched creators</h3>
+      <ol class="small">
+        {% for creator, count in most_watched %}<li><a href="/u/{{ creator.current_username }}">@{{ creator.current_username }}</a> — {{ count }}</li>{% endfor %}
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Active trackers</h3>
+      <ol class="small">
+        {% for tracker in active_trackers %}<li>{{ tracker.kind.value }}: {{ tracker.value }} — {{ tracker.posts_archived }}</li>{% endfor %}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Hide a post</h2>
+  <form method="post" action="/admin/posts/{{ top_requested[0].post_id if top_requested else '' }}/hide" class="card inline-form" onsubmit="if(!this.post_id.value){alert('Enter a post ID');return false} this.action='/admin/posts/'+this.post_id.value+'/hide'">
+    <div class="grow"><label for="hide_post_id">Post ID</label><input id="hide_post_id" name="post_id" type="text" required></div>
+    <div class="grow"><label for="hide_reason">Reason</label><input id="hide_reason" name="reason" type="text" value="policy violation"></div>
+    <button class="btn" type="submit">Hide post</button>
+  </form>
+</section>
+{% endblock %}

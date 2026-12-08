@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Takedown and removal requests — {{ app_name }}{% endblock %}
+
+{% block content %}
+<h1>Takedown and removal requests</h1>
+<p class="muted">TokVault preserves public posts, but it is not a place to publish content that harms people or breaks the law. This page covers three kinds of request.</p>
+
+{% if submitted %}
+  <div class="notice ok">Your request has been recorded and queued for review. An administrator will respond by email.</div>
+{% endif %}
+
+<div class="grid cols-3" style="margin-bottom:16px">
+  <div class="card">
+    <h3>Copyright (DMCA)</h3>
+    <p class="small">If you own the rights to content that was archived without permission, request removal of the post or of a single snapshot. Include the work you own and the archive URL.</p>
+  </div>
+  <div class="card">
+    <h3>Privacy</h3>
+    <p class="small">If an archived post contains your personal information, or you are the subject of the content and it should not be preserved, ask for it to be hidden. Commenters can also ask for a single comment to be removed without affecting the rest of the archive.</p>
+  </div>
+  <div class="card">
+    <h3>What happens</h3>
+    <p class="small">Requests are reviewed by an administrator. Approved removals hide the post, the snapshot, or the comment from public pages. Copies mirrored to the Internet Archive are flagged for follow-up there.</p>
+  </div>
+</div>
+
+<form method="post" action="/takedown" class="card" style="max-width:760px">
+  <div class="field">
+    <label for="target_type">What should be removed?</label>
+    <select id="target_type" name="target_type" required>
+      <option value="post">A whole post</option>
+      <option value="snapshot">A single snapshot</option>
+      <option value="comment">A single comment</option>
+    </select>
+  </div>
+  <div class="field"><label for="post_id">Post ID or archive URL</label><input id="post_id" name="post_id" type="text" required value="{{ request.query_params.get('post') or '' }}" placeholder="e.g. 7106594312292453675"></div>
+  <div class="field"><label for="snapshot_id">Snapshot ID (only for a single snapshot)</label><input id="snapshot_id" name="snapshot_id" type="text" value="{{ request.query_params.get('snapshot') or '' }}"></div>
+  <div class="field"><label for="comment_id">Comment ID (only for a single comment)</label><input id="comment_id" name="comment_id" type="text" value="{{ request.query_params.get('comment') or '' }}"></div>
+  <div class="field">
+    <label for="reason">Reason</label>
+    <select id="reason" name="reason" required>
+      <option value="dmca">Copyright (DMCA)</option>
+      <option value="privacy">Privacy / personal information</option>
+      <option value="comment_removal">Remove my comment</option>
+      <option value="other">Other</option>
+    </select>
+  </div>
+  <div class="field"><label for="requester_name">Your name</label><input id="requester_name" name="requester_name" type="text" required></div>
+  <div class="field"><label for="requester_email">Your email</label><input id="requester_email" name="requester_email" type="email" required></div>
+  <div class="field"><label><input type="checkbox" name="is_rightsholder" value="true"> I am the rights holder (for copyright requests)</label></div>
+  <div class="field"><label for="statement">Details (at least 20 characters)</label><textarea id="statement" name="statement" required minlength="20" placeholder="Describe the content, why it should be removed, and any supporting information."></textarea></div>
+  <div class="field"><label for="evidence_url">Link to supporting evidence (optional)</label><input id="evidence_url" name="evidence_url" type="url"></div>
+  <button class="btn primary" type="submit">Submit request</button>
+  <p class="small muted">Submitting a request does not remove anything automatically. Knowingly false claims may carry legal consequences.</p>
+</form>
+{% endblock %}

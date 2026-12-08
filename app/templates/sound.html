@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials.html" import post_card %}
+{% block title %}{{ sound.title or 'Sound' }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>{{ sound.title or 'Untitled sound' }}</h1>
+  <p class="muted">by {{ sound.author_name or 'unknown' }}
+    {% if sound.is_original %}<span class="badge neutral">original sound</span>{% endif %}
+  </p>
+  <dl class="kv">
+    <dt>Sound ID</dt><dd class="mono">{{ sound.tiktok_sound_id }}</dd>
+    {% if sound.original_creator_username %}<dt>Original creator</dt><dd>@{{ sound.original_creator_username }} <span class="mono muted">{{ sound.original_creator_user_id }}</span></dd>{% endif %}
+    <dt>Duration</dt><dd>{{ '%.1f'|format(sound.duration_seconds) ~ 's' if sound.duration_seconds else '—' }}</dd>
+    <dt>On TikTok</dt><dd><a href="{{ sound.original_url }}" rel="noopener noreferrer nofollow" target="_blank">Sound page ↗</a></dd>
+  </dl>
+</div>
+
+<section class="section">
+  <h2>Archived posts using this sound <span class="muted small">{{ posts|length }}</span></h2>
+  {% if posts %}
+    <div class="post-grid">{% for post in posts %}{{ post_card(post) }}{% endfor %}</div>
+  {% else %}
+    <p class="muted">No archived posts use this sound.</p>
+  {% endif %}
+</section>
+{% endblock %}

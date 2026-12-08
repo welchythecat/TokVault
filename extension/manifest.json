@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "TokVault — Archive this post",
+  "version": "0.1.0",
+  "description": "Send the TikTok post you are viewing to your TokVault instance for long-term, verifiable preservation.",
+  "permissions": ["activeTab", "storage", "contextMenus"],
+  "host_permissions": ["https://*.tiktok.com/*", "https://vm.tiktok.com/*", "https://vt.tiktok.com/*"],
+  "action": {
+    "default_title": "Archive this post with TokVault",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_page": "options.html"
+}

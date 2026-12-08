@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "partials.html" import archive_form %}
+{% block title %}Archive a post — {{ app_name }}{% endblock %}
+
+{% block content %}
+<h1>Archive a TikTok post</h1>
+<p class="muted">No account is required. Only posts that are publicly visible without logging in can be archived.</p>
+
+{% if request.query_params.get('error') %}
+  <div class="notice bad">{{ request.query_params.get('error') }}</div>
+{% endif %}
+
+<div class="card" style="max-width:760px">
+  {{ archive_form(url) }}
+  <details style="margin-top:14px">
+    <summary>What gets archived?</summary>
+    <ul class="small">
+      <li>The highest-quality video available (clean source when one exists), stored unmodified, plus a web-optimised MP4.</li>
+      <li>For photo carousels: every image at full resolution, in order, plus the attached music.</li>
+      <li>The audio track, the sound's metadata, the caption with hashtags and mentions, and engagement counts at capture time.</li>
+      <li>A profile snapshot of the creator (avatar, bio, follower counts).</li>
+      <li>Comments and a transcript when TikTok makes them available to anonymous visitors — each is recorded as missing otherwise.</li>
+      <li>A manifest of every file hash, signed by TokVault and timestamped with OpenTimestamps.</li>
+    </ul>
+  </details>
+  <p class="small muted">Supported links: <code>tiktok.com/@user/video/ID</code>, <code>tiktok.com/@user/photo/ID</code>, <code>vm.tiktok.com/…</code>, <code>vt.tiktok.com/…</code>, <code>tiktok.com/t/…</code>, and <code>m.tiktok.com</code> links.</p>
+</div>
+{% endblock %}

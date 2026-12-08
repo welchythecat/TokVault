@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:820px">
+  <h1>Privacy Policy</h1>
+  <p class="muted">Last updated: 7 December 2026</p>
+
+  <h2>What is collected and why</h2>
+  <table>
+    <thead><tr><th>Data</th><th>Why</th><th>Retention</th></tr></thead>
+    <tbody>
+      <tr><td>Public post content: video or images, audio, caption, hashtags, mentions</td><td>The archive itself</td><td>Until removed by a takedown or deletion of the archive</td></tr>
+      <tr><td>Public creator profile: username, display name, user ID, avatar, bio, follower counts</td><td>Attribution and profile history; creators are keyed by permanent user ID because usernames change</td><td>Same as the post</td></tr>
+      <tr><td>Comments by third parties, including usernames, display names, avatars and text</td><td>To show the discussion as it existed at capture time</td><td>Until removed on request</td></tr>
+      <tr><td>Engagement counts</td><td>To record reach at the time of capture</td><td>Same as the post</td></tr>
+      <tr><td>Your IP address (hashed) when you submit anonymously</td><td>Rate limiting and de-duplicating the archive request counter</td><td>Request logs are kept for a limited period</td></tr>
+      <tr><td>Account email and password hash (if you register)</td><td>Sign-in, submission history, collections, watches and trackers</td><td>Until you delete the account</td></tr>
+      <tr><td>API key hashes</td><td>Authenticated API access</td><td>Until revoked</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Comments from third parties</h2>
+  <p>Archived comments are public statements made on TikTok. They are stored so the archive reflects what was visible. If your comment was archived and you want it removed, use the <a href="/takedown">removal form</a> and choose “Remove my comment”; the rest of the archive is not affected.</p>
+
+  <h2>Cookies</h2>
+  <p>TokVault sets one cookie when you sign in (a session cookie). Anonymous archiving uses no tracking cookies. Anonymous submissions are protected by a proof-of-work challenge computed in your browser.</p>
+
+  <h2>Third parties</h2>
+  <p>When mirroring is enabled, copies of snapshots are uploaded to the Internet Archive. OpenTimestamps calendars receive only the hash of a manifest, never the content. No analytics or advertising services are used.</p>
+
+  <h2>Your choices</h2>
+  <p>You can request removal of content that concerns you, and you can ask for your account to be deleted. Contact the operator through the takedown page.</p>
+</div>
+{% endblock %}

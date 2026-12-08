@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
+
+{% block content %}
+<h1>Dashboard</h1>
+<p class="muted">Signed in as {{ user.display_name or user.email }}.</p>
+
+{% if new_key %}
+  <div class="notice ok">
+    <strong>Your new API key (shown once):</strong> <code class="wrap">{{ new_key }}</code>
+    <div class="small">Use it as <code>Authorization: Bearer {{ new_key }}</code> or <code>X-API-Key</code>.</div>
+  </div>
+{% endif %}
+
+<div class="grid cols-2">
+  <section class="card">
+    <h2>Your submissions</h2>
+    {% if jobs %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Post</th><th>Status</th><th>When</th></tr></thead>
+          <tbody>
+            {% for job in jobs %}
+              <tr>
+                <td><a href="/v/{{ job.post_id }}">{{ job.post_id }}</a>{% if job.component_retry %} <span class="badge neutral">retry</span>{% endif %}</td>
+                <td>{{ job.status.value }}{% if job.error %} <span class="badge bad" title="{{ job.error }}">error</span>{% endif %}</td>
+                <td class="small">{{ job.created_at|dt }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted small">Nothing yet. <a href="/archive">Archive a post</a>.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Notifications</h2>
+    {% if notifications %}
+      <ul class="small" style="padding-left:18px">
+        {% for note in notifications %}
+          <li>{% if note.link %}<a href="{{ note.link }}">{{ note.title }}</a>{% else %}{{ note.title }}{% endif %} <span class="muted">{{ note.created_at|dt }}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted small">No notifications.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Collections</h2>
+    {% if collections %}
+      <ul class="small" style="padding-left:18px">
+        {% for collection in collections %}
+          <li><a href="/c/{{ collection.slug }}">{{ collection.title }}</a> <span class="badge neutral">{{ collection.visibility.value }}</span> {{ collection.items|length }} posts</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <form method="post" action="/dashboard/collections" style="margin-top:10px">
+      <div class="field"><label for="title">New collection title</label><input id="title" name="title" type="text" required></div>
+      <div class="field"><label for="description">Description</label><input id="description" name="description" type="text"></div>
+      <div class="field">
+        <label for="visibility">Visibility</label>
+        <select id="visibility" name="visibility">
+          <option value="public">Public (shareable, exportable)</option>
+          <option value="unlisted">Unlisted (link only)</option>
+          <option value="private">Private</option>
+        </select>
+      </div>
+      <button class="btn" type="submit">Create collection</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Watched creators</h2>
+    <p class="small muted">TokVault checks watched creators periodically. TikTok does not expose a creator's post list to anonymous visitors, so automatic discovery may be unavailable; the watch records when it last checked and what happened.</p>
+    {% if watches %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Creator</th><th>Last checked</th><th>Auto-archived</th><th></th></tr></thead>
+          <tbody>
+            {% for watch in watches %}
+              <tr>
+                <td><a href="/u/{{ watch.creator.current_username }}">@{{ watch.creator.current_username }}</a></td>
+                <td class="small">{{ watch.last_checked_at|dt }}</td>
+                <td>{{ watch.posts_auto_archived }}</td>
+                <td>
+                  <form method="post" action="/dashboard/watches/{{ watch.id }}/delete"><button class="btn small" type="submit">Stop</button></form>
+                </td>
+              </tr>
+              {% if watch.last_error %}<tr><td colspan="4" class="small muted">{{ watch.last_error }}</td></tr>{% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted small">You are not watching any creators. Open a creator page and choose “Watch this creator”.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Hashtag and sound trackers</h2>
+    {% if trackers %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Tracker</th><th>Archived</th><th>Last checked</th><th></th></tr></thead>
+          <tbody>
+            {% for tracker in trackers %}
+              <tr>
+                <td>{{ tracker.kind.value }}: {{ tracker.value }}</td>
+                <td>{{ tracker.posts_archived }}</td>
+                <td class="small">{{ tracker.last_checked_at|dt }}</td>
+                <td><form method="post" action="/dashboard/trackers/{{ tracker.id }}/delete"><button class="btn small" type="submit">Remove</button></form></td>
+              </tr>
+              {% if tracker.last_error %}<tr><td colspan="4" class="small muted">{{ tracker.last_error }}</td></tr>{% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted small">No trackers.</p>
+    {% endif %}
+    {% if user.is_admin %}
+      <form method="post" action="/dashboard/trackers" style="margin-top:10px">
+        <div class="field">
+          <label for="kind">Kind</label>
+          <select id="kind" name="kind"><option value="hashtag">Hashtag</option><option value="sound">Sound ID</option></select>
+        </div>
+        <div class="field"><label for="value">Hashtag or sound ID</label><input id="value" name="value" type="text" required></div>
+        <div class="field"><label for="max_posts_per_day">Max posts per day</label><input id="max_posts_per_day" name="max_posts_per_day" type="number" min="1" value="20"></div>
+        <div class="field"><label for="ends_at">End date (optional)</label><input id="ends_at" name="ends_at" type="date"></div>
+        <button class="btn" type="submit">Create tracker</button>
+      </form>
+    {% else %}
+      <p class="small muted">Trackers are currently limited to administrators.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>API keys</h2>
+    {% if api_keys %}
+      <ul class="small" style="padding-left:18px">
+        {% for key in api_keys %}
+          <li>{{ key.name }} <code>{{ key.key_prefix }}…</code> · last used {{ key.last_used_at|dt }}
+            <form method="post" action="/dashboard/api-keys/{{ key.id }}/revoke" style="display:inline"><button class="btn small" type="submit">Revoke</button></form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <form method="post" action="/dashboard/api-keys" class="inline-form" style="margin-top:10px">
+      <div class="grow"><label for="key_name">Key name</label><input id="key_name" name="name" type="text" value="API key"></div>
+      <button class="btn" type="submit">Create key</button>
+    </form>
+    <p class="small muted">Rate limit: {{ api_keys[0].rate_limit_per_minute if api_keys else 120 }} requests per minute. See the <a href="/api/docs">API docs</a>.</p>
+  </section>
+</div>
+{% endblock %}

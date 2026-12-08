@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "partials.html" import post_card, archive_form %}
+{% block title %}{{ app_name }} — preserve public TikTok posts{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Preserve public TikTok posts before they disappear</h1>
+  <p>Paste a link. {{ app_name }} downloads the video or photo carousel, the audio, the caption, the creator profile and a signed, timestamped manifest — and keeps them viewable even if the original is deleted.</p>
+  {{ archive_form() }}
+  <div class="stat-row">
+    <span><strong>{{ stats.posts|number }}</strong> posts</span>
+    <span><strong>{{ stats.snapshots|number }}</strong> snapshots</span>
+    <span><strong>{{ stats.creators|number }}</strong> creators</span>
+    <span><strong>{{ stats.requests|number }}</strong> archive requests</span>
+  </div>
+</section>
+
+{% if featured %}
+<section class="section">
+  <h2>Featured collections</h2>
+  <div class="grid cols-3">
+    {% for collection in featured %}
+      <div class="card">
+        <h3><a href="/c/{{ collection.slug }}">{{ collection.title }}</a></h3>
+        <p class="muted small">{{ collection.description }}</p>
+        <p class="small muted">{{ collection.items|length }} posts</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <h2>Recently archived <a class="small" href="/search">Browse all</a></h2>
+  {% if recent %}
+    <div class="post-grid">{% for post in recent %}{{ post_card(post) }}{% endfor %}</div>
+  {% else %}
+    <p class="muted">Nothing archived yet. Paste a link above to create the first snapshot.</p>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>Recently deleted <span class="muted small">preserved here</span> <a class="small" href="/deleted">See all</a></h2>
+  {% if deleted %}
+    <div class="post-grid">{% for post in deleted %}{{ post_card(post) }}{% endfor %}</div>
+  {% else %}
+    <p class="muted">No archived posts have been detected as deleted yet. TokVault re-checks originals periodically.</p>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>Most requested <a class="small" href="/deleted?sort=requests">By request count</a></h2>
+  {% if requested %}
+    <div class="post-grid">{% for post in requested %}{{ post_card(post) }}{% endfor %}</div>
+  {% else %}
+    <p class="muted">No requests yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

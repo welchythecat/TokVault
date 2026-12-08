@@ -1,0 +1,32 @@
+{# Shared partials. Import with:  {% from "partials.html" import post_card, status_badge %} #}
+
+{% macro status_badge(post) -%}
+<span class="badge {{ status_class(post.original_status) }}" title="Last checked {{ post.original_status_checked_at|dt }}">{{ status_label(post.original_status) }}</span>
+{%- endmacro %}
+
+{% macro post_card(post) -%}
+<article class="post-card">
+  <a class="thumb" href="/v/{{ post.post_id }}" style="{% if post.thumbnail_media %}background-image:url('{{ media_url(post.thumbnail_media) }}'){% endif %}" aria-label="Open archive for post {{ post.post_id }}"></a>
+  <div class="body">
+    <div class="caption">{{ post.caption or "(no caption)" }}</div>
+    <div class="meta">
+      <span>@{{ post.creator.current_username if post.creator else "unknown" }}</span>
+      <span>{% if post.post_type.value == "photo" %}Photo{% else %}Video{% endif %}</span>
+    </div>
+    <div class="meta">
+      {{ status_badge(post) }}
+      <span title="Archive requests">{{ post.archive_request_count }} req.</span>
+    </div>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro archive_form(url='') -%}
+<form class="archive-form" data-archive-form data-mirror="true">
+  <label class="sr-only" for="archive-url">TikTok URL</label>
+  <input id="archive-url" name="url" type="url" inputmode="url" autocomplete="off" required
+         placeholder="https://www.tiktok.com/@user/video/…" value="{{ url }}">
+  <button class="btn primary" type="submit">Archive</button>
+</form>
+<div class="small muted" style="margin-top:8px" data-archive-message role="status" aria-live="polite"></div>
+{%- endmacro %}

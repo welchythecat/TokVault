@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "partials.html" import status_badge %}
+{% block title %}{{ collection.title }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>{{ collection.title }}</h1>
+  <p class="caption">{{ collection.description }}</p>
+  <p class="small muted">
+    <span class="badge neutral">{{ collection.visibility.value }}</span>
+    {{ collection.items|length }} post{{ '' if collection.items|length == 1 else 's' }} · updated {{ collection.updated_at|dt }}
+    {% if collection.owner %} · by {{ collection.owner.display_name or collection.owner.email }}{% endif %}
+  </p>
+  {% if collection.visibility.value == 'public' %}
+    <div class="btn-row">
+      <a class="btn" href="/c/{{ collection.slug }}/export.json">Export JSON</a>
+      <a class="btn" href="/c/{{ collection.slug }}/export.csv">Export CSV</a>
+      <a class="btn" href="/api/collection/{{ collection.slug }}">API</a>
+    </div>
+  {% elif is_owner %}
+    <div class="btn-row"><a class="btn" href="/c/{{ collection.slug }}/export.json">Export JSON</a><a class="btn" href="/c/{{ collection.slug }}/export.csv">Export CSV</a></div>
+  {% endif %}
+</div>
+
+<section class="section">
+  {% if collection.items %}
+    <div class="grid cols-2">
+      {% for item in collection.items if not item.post.is_hidden %}
+        <article class="card">
+          <div class="small muted">#{{ item.position + 1 }} · {{ item.post.post_type.value }}</div>
+          <h3 style="margin:4px 0"><a href="/v/{{ item.post.post_id }}">{{ item.post.post_id }}</a></h3>
+          <p class="caption small">{{ item.post.caption or '(no caption)' }}</p>
+          {% if item.note %}<p class="small"><em>{{ item.note }}</em></p>{% endif %}
+          <div class="small">{{ status_badge(item.post) }} · {{ item.post.archive_request_count }} requests</div>
+          {% if is_owner %}
+            <form method="post" action="/dashboard/collections/{{ collection.id }}/items/{{ item.id }}/remove" style="margin-top:8px">
+              <button class="btn small" type="submit">Remove</button>
+            </form>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">This collection is empty. Add posts from any archive page.</p>
+  {% endif %}
+</section>
+{% endblock %}

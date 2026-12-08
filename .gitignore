@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Local data and secrets
+.env
+data/
+*.pem
+!tests/fixtures/*.pem
+
+# Node (browser extension)
+extension/node_modules/
+extension/dist/
+extension/*.zip
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# pytest
+.pytest_cache/

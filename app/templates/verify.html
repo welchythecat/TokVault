@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Verify an archive — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:860px">
+  <h1>Verify an archive</h1>
+  <p class="muted">Every snapshot can be checked without trusting TokVault. The manifest lists the SHA-256 of every archived file; the manifest itself is signed and anchored in Bitcoin through OpenTimestamps.</p>
+
+  <h2>TokVault signing key</h2>
+  <dl class="kv">
+    <dt>Key ID</dt><dd class="mono">{{ key.key_id }}</dd>
+    <dt>Algorithm</dt><dd>Ed25519</dd>
+    <dt>Public key (base64)</dt><dd class="mono wrap">{{ key.public_key_b64 }}</dd>
+  </dl>
+  <details>
+    <summary>Public key (PEM)</summary>
+    <pre style="white-space:pre-wrap">{{ key.public_key_pem }}</pre>
+  </details>
+  <p class="small"><a href="/api/signing-key">JSON version</a></p>
+
+  <h2>Step by step</h2>
+  <ol>
+    <li>On an archive page, download the manifest (<code>manifest.json</code>) and its proof (<code>manifest.json.ots</code>), plus any media file you want to check.</li>
+    <li><strong>Manifest hash.</strong> <code>sha256sum manifest.json</code> must equal the “Manifest SHA-256” shown on the page.</li>
+    <li><strong>File hashes.</strong> <code>sha256sum &lt;file&gt;</code> must equal the hash listed for that file in the manifest. A mismatch means the file was altered.</li>
+    <li><strong>Signature.</strong> The signature is Ed25519 over the exact bytes of <code>manifest.json</code> using the key above. Verify it with any Ed25519 tool, for example:
+      <pre>python - &lt;&lt;'EOF'
+import base64, json, urllib.request
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+key = json.load(urllib.request.urlopen("{{ base_url }}/api/signing-key"))
+m = json.load(open("snapshot.json"))
+data = open("manifest.json", "rb").read()
+Ed25519PublicKey.from_public_bytes(base64.b64decode(key["public_key_base64"])).verify(base64.b64decode(m["verification"]["signature"]), data)
+print("signature OK")
+EOF</pre>
+    </li>
+    <li><strong>Time.</strong> Install the OpenTimestamps client (<code>pip install opentimestamps</code>) and run <code>ots verify manifest.json.ots</code>. It checks the Bitcoin blockchain and prints the block in which the manifest hash was anchored. A pending proof says the calendars have committed to it but Bitcoin has not confirmed it yet; re-run later.</li>
+  </ol>
+
+  <h2>What this proves</h2>
+  <ul>
+    <li>The files have not been altered since the manifest was created.</li>
+    <li>The manifest existed no later than the Bitcoin block that anchors it.</li>
+    <li>The manifest was signed by the key published here. Compare the key against an independent source if the signature itself matters to you.</li>
+  </ul>
+  <p class="small muted">The manifest records what was publicly visible at the capture time. It does not prove that the content is true or lawfully posted.</p>
+</div>
+{% endblock %}

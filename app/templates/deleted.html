@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "partials.html" import post_card %}
+{% block title %}Deleted originals — {{ app_name }}{% endblock %}
+
+{% block content %}
+<h1>Deleted originals</h1>
+<p class="muted">Archived posts whose originals have been deleted, made private, or whose accounts were banned. Sorted by when the change was detected.</p>
+
+<form method="get" action="/deleted" class="card" style="margin-bottom:16px">
+  <div class="grid cols-3">
+    <div><label for="creator">Creator</label><input id="creator" name="creator" type="text" value="{{ filters.creator }}" placeholder="username"></div>
+    <div><label for="hashtag">Hashtag</label><input id="hashtag" name="hashtag" type="text" value="{{ filters.hashtag }}" placeholder="without #"></div>
+    <div><label for="min_requests">Minimum requests</label><input id="min_requests" name="min_requests" type="number" min="0" value="{{ filters.min_requests }}"></div>
+    <div><label for="date_from">Detected from</label><input id="date_from" name="date_from" type="date" value="{{ filters.date_from }}"></div>
+    <div><label for="date_to">Detected to</label><input id="date_to" name="date_to" type="date" value="{{ filters.date_to }}"></div>
+    <div>
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort">
+        <option value="detected" {% if filters.sort == 'detected' %}selected{% endif %}>Detection date</option>
+        <option value="requests" {% if filters.sort == 'requests' %}selected{% endif %}>Request count</option>
+      </select>
+    </div>
+  </div>
+  <div class="btn-row" style="margin-top:12px">
+    <button class="btn primary" type="submit">Apply filters</button>
+    <a class="btn" href="/deleted">Reset</a>
+  </div>
+</form>
+
+<p class="small muted">{{ total|number }} result{{ '' if total == 1 else 's' }}{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}</p>
+{% if posts %}
+  <div class="post-grid">{% for post in posts %}{{ post_card(post) }}{% endfor %}</div>
+  {% if pages > 1 %}
+    <div class="btn-row" style="margin-top:16px">
+      {% if page > 1 %}<a class="btn" href="?page={{ page - 1 }}&creator={{ filters.creator }}&hashtag={{ filters.hashtag }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&min_requests={{ filters.min_requests }}&sort={{ filters.sort }}">Previous</a>{% endif %}
+      {% if page < pages %}<a class="btn" href="?page={{ page + 1 }}&creator={{ filters.creator }}&hashtag={{ filters.hashtag }}&date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&min_requests={{ filters.min_requests }}&sort={{ filters.sort }}">Next</a>{% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="notice">No archived posts match these filters. TokVault re-checks originals every few hours.</div>
+{% endif %}
+{% endblock %}
